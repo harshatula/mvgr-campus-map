@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>MVGR Campus Navigator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css">
+
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: rgba(12, 12, 15, 0.88);
+      --surface-solid: #111114;
+      --surface-hover: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --acad: #38bdf8;
+      --amen: #fbbf24;
+      --other: #34d399;
+      --danger: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      color-scheme: dark;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.34);
+    }
+
+    #map {
+      height: 100vh;
+      width: 100vw;
+      background: var(--bg);
+      z-index: 1;
+    }
+
+    /* Clean dark Leaflet controls & popups */
+    .leaflet-top.leaflet-right {
+      top: 16px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .leaflet-top.leaflet-right .leaflet-control {
+      margin: 0 !important;
+    }
+
+    .layer-toggle {
+      display: flex;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 2px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .layer-toggle button {
+      margin: 0;
+      width: auto;
+      padding: 6px 11px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .layer-toggle button.active {
+      background: #f8fafc;
+      color: #09090b;
+    }
+
+    .layer-toggle button:hover:not(.active) {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+
+    .leaflet-control-zoom,
+    .leaflet-bar {
+      border: 1px solid var(--border) !important;
+      border-radius: 12px !important;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65) !important;
+    }
+
+    .leaflet-bar a {
+      background: var(--surface) !important;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text) !important;
+      border-bottom: 1px solid var(--border) !important;
+      width: 36px !important;
+      height: 36px !important;
+      line-height: 36px !important;
+      font-size: 16px !important;
+      transition: background 0.15s ease;
+    }
+
+    .leaflet-bar a:last-child {
+      border-bottom: none !important;
+    }
+
+    .leaflet-bar a:hover {
+      background: rgba(38, 38, 44, 0.95) !important;
+    }
+
+    .leaflet-control-attribution {
+      background: rgba(9, 9, 11, 0.78) !important;
+      color: #64748b !important;
+      font-size: 10px !important;
+      padding: 2px 6px !important;
+      border-top-left-radius: 6px;
+    }
+
+    .leaflet-control-attribution a {
+      color: #94a3b8 !important;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: #121216;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+    }
+
+    .leaflet-popup-tip {
+      background: #121216;
+      border: 1px solid var(--border);
+    }
+
+    .leaflet-popup-close-button {
+      color: var(--text-muted) !important;
+      padding: 6px 8px 0 0 !important;
+    }
+
+    .leaflet-tooltip.campus-label {
+      background: rgba(9, 9, 11, 0.88);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .leaflet-tooltip.campus-label::before {
+      display: none;
+    }
+
+    .popup-card {
+      min-width: 170px;
+    }
+
+    .popup-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin: 0 0 2px 0;
+    }
+
+    .popup-cat {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .popup-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .popup-actions button {
+      margin: 0;
+      padding: 7px 10px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+      width: auto;
+      flex: 1;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .popup-actions button.primary {
+      background: #f8fafc;
+      color: #09090b;
+      border-color: #f8fafc;
+    }
+
+    .popup-actions button.primary:hover {
+      background: #e2e8f0;
+    }
+
+    .popup-preview-btn {
+      margin: 6px 0 0 0;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .popup-preview-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    /* Hide Leaflet Routing Machine default itinerary panel */
+    .leaflet-routing-container {
+      display: none !important;
+    }
+
+    /* Floating Navigator Panel */
+    #panel {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 356px;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: var(--surface);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      padding: 20px;
+      border-radius: 20px;
+      z-index: 1000;
+      border: 1px solid var(--border);
+      box-shadow:
+        0 16px 48px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    #panel.hidden-panel {
+      transform: translateX(-120%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .campus-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--other);
+      display: inline-block;
+    }
+
+    #closePanelBtn {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      padding: 0;
+      margin: 0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 18px;
+      line-height: 1;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    #closePanelBtn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      margin: 0;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      cursor: pointer;
+      font-weight: 600;
+      border-radius: 9px;
+      transition: all 0.2s ease;
+      font-size: 0.82rem;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Inputs & Quick Starts */
+    label.field-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 12px;
+      margin-bottom: 5px;
+      display: block;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    input[type="search"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    input[type="search"]::placeholder {
+      color: var(--text-dim);
+    }
+
+    input[type="search"]:focus,
+    select:hover,
+    select:focus {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--border-strong);
+    }
+
+    optgroup,
+    option {
+      background: #111114;
+      color: var(--text);
+    }
+
+    #searchResults {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    #searchResults:empty {
+      display: none;
+    }
+
+    .chip-btn {
+      width: auto;
+      margin: 0;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--border-strong);
+    }
+
+    .chip-btn .chip-sub {
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      margin-left: 5px;
+    }
+
+    /* Indoor Floor Locator */
+    .indoor-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
+    .indoor-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .indoor-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .indoor-sub {
+      font-size: 0.72rem;
+      color: var(--acad);
+      margin-top: 1px;
+    }
+
+    .floor-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .floor-tab {
+      width: auto;
+      margin: 0;
+      padding: 4px 9px;
+      font-size: 0.7rem;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .floor-tab.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+    }
+
+    .floor-axis {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.62rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .floor-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .room-pill {
+      width: auto;
+      margin: 0;
+      padding: 5px 8px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .room-pill:hover {
+      background: rgba(255, 255, 255, 0.13);
+      color: var(--text);
+    }
+
+    .room-pill.active {
+      background: #f8fafc;
+      color: #09090b;
+      border-color: #f8fafc;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    }
+
+    .indoor-note {
+      margin-top: 6px;
+      font-size: 0.66rem;
+      color: var(--text-dim);
+    }
+
+    .quick-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .quick-row button {
+      margin: 0;
+      padding: 7px 10px;
+      font-size: 0.75rem;
+      border-radius: 9px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .quick-row button:hover,
+    .quick-row button.active {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-strong);
+    }
+
+    #muteBox {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      font-size: 0.82rem;
+      align-items: center;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    #muteBox label {
+      margin: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    input[type="checkbox"] {
+      accent-color: #f8fafc;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 12px;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--border-strong);
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    button.btn-primary {
+      background: #f8fafc;
+      color: #09090b;
+      border-color: #f8fafc;
+      margin-top: 14px;
+    }
+
+    button.btn-primary:hover {
+      background: #e2e8f0;
+      border-color: #e2e8f0;
+    }
+
+    #resetBtn {
+      background: rgba(239, 68, 68, 0.08);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.25);
+      margin-top: 8px;
+      padding: 10px;
+      font-size: 0.82rem;
+    }
+
+    #resetBtn:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Re-open Panel Button */
+    #changeRouteBtn {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 999;
+      width: auto;
+      margin: 0;
+      padding: 10px 16px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      font-size: 0.84rem;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Guide Tab */
+    #routeSummary {
+      display: none;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    #routeSummary strong {
+      font-size: 0.96rem;
+    }
+
+    #routeSummary .sub {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+    }
+
+    #landmarkList {
+      max-height: 120px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .section-title {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin: 0 0 6px 0;
+    }
+
+    .landmark-item {
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .landmark-item:last-child {
+      border-bottom: none;
+    }
+
+    #directionsList {
+      margin-top: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    #directionsList:empty {
+      display: none;
+    }
+
+    .direction-item {
+      font-size: 0.82rem;
+      color: #f1f5f9;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .direction-item:last-child {
+      border-bottom: none;
+    }
+
+    .dir-icon {
+      font-size: 1rem;
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .dir-text {
+      flex: 1;
+      line-height: 1.4;
+    }
+
+    .dir-dist {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 18px 8px;
+      color: var(--text-dim);
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    /* Bottom Instruction Pill */
+    #instruction {
+      position: fixed;
+      bottom: 20px;
+      left: calc(50% + 186px);
+      transform: translateX(-50%);
+      max-width: min(520px, calc(100vw - 420px));
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: var(--text);
+      padding: 11px 20px;
+      border-radius: 999px;
+      z-index: 950;
+      font-size: 0.86rem;
+      font-weight: 500;
+      text-align: center;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: left 0.25s ease, max-width 0.25s ease;
+    }
+
+    #panel.hidden-panel ~ #instruction {
+      left: 50%;
+      max-width: min(560px, calc(100vw - 32px));
+    }
+
+    /* Side Preview Thumbnail */
+    #sidePreview {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 68px;
+      z-index: 960;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      overflow: hidden;
+      width: 116px;
+      height: 116px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+      background: var(--surface-solid);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    #sidePreview:hover {
+      transform: scale(1.04);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    #previewContent,
+    #previewContent img,
+    #previewContent video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .media-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      background: #141418;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      line-height: 1.35;
+    }
+
+    .media-placeholder .ph-icon {
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+      opacity: 0.8;
+    }
+
+    .media-placeholder.large {
+      width: min(440px, 84vw);
+      height: 240px;
+      font-size: 0.92rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    /* Fullscreen Media Modal */
+    #imageModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 2000;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    #imageContainer {
+      position: relative;
+      max-width: 90vw;
+      max-height: 75vh;
+    }
+
+    #modalContent img,
+    #modalContent video {
+      max-width: 90vw;
+      max-height: 72vh;
+      border-radius: 14px;
+      display: block;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+    }
+
+    #closeBtn {
+      position: absolute;
+      top: -14px;
+      right: -14px;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      margin: 0;
+      background: #f8fafc;
+      color: #09090b;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+    }
+
+    #destTitle {
+      margin-top: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Mobile Bottom Sheet (consistent monochrome theme) */
+    @media (max-width: 768px) {
+      #panel {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 54vh;
+        border-radius: 20px 20px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        padding: 16px 18px 20px;
+      }
+
+      #panel.hidden-panel {
+        transform: translateY(105%);
+      }
+
+      #changeRouteBtn {
+        top: auto;
+        bottom: 66px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      #instruction {
+        left: 50%;
+        max-width: calc(100vw - 28px);
+        bottom: 14px;
+        font-size: 0.78rem;
+        padding: 9px 14px;
+      }
+
+      #sidePreview {
+        width: 84px;
+        height: 84px;
+        right: 12px;
+        bottom: auto;
+        top: 120px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <button id="changeRouteBtn" onclick="togglePanel(true)" aria-label="Open Navigator">Open Navigator</button>
+
+  <aside id="panel" aria-label="MVGR Campus Navigator Controls">
+    <div class="panel-header">
+      <div>
+        <h1 class="brand-title">MVGR Campus Map</h1>
+        <div class="brand-sub"><span class="campus-dot"></span>Campus-only · 18 places</div>
+      </div>
+      <button id="closePanelBtn" onclick="togglePanel(false)" aria-label="Minimize Navigator">&times;</button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" role="tab" data-tab="plan" onclick="switchTab('plan')">Plan Route</button>
+      <button class="tab-btn" role="tab" data-tab="guide" onclick="switchTab('guide')">Guide</button>
+    </div>
+
+    <!-- Plan Tab -->
+    <div id="tab-plan" class="tab-content active">
+      <label class="field-label" for="placeSearch">Find a block or room</label>
+      <input type="search" id="placeSearch" placeholder="Search DE-12, Newton Lab, Codd, library..." autocomplete="off">
+      <div id="searchResults"></div>
+
+      <label class="field-label" for="startPoint">Starting Point</label>
+      <select id="startPoint">
+        <option value="current">My Current Location (GPS)</option>
+        <optgroup label="Academic Blocks" id="start-academics"></optgroup>
+        <optgroup label="Amenities" id="start-amenities"></optgroup>
+        <optgroup label="Hostels &amp; Others" id="start-others"></optgroup>
+      </select>
+      <div class="quick-row">
+        <button type="button" id="quickGateBtn" onclick="setStartQuick('gate')">Start at Main Gate</button>
+        <button type="button" id="quickGpsBtn" onclick="setStartQuick('current')">Use My GPS</button>
+      </div>
+
+      <label class="field-label" for="destination">Destination</label>
+      <select id="destination">
+        <optgroup label="Academic Blocks" id="dest-academics"></optgroup>
+        <optgroup label="Amenities" id="dest-amenities"></optgroup>
+        <optgroup label="Hostels &amp; Others" id="dest-others"></optgroup>
+      </select>
+
+      <div id="muteBox">
+        <input type="checkbox" id="muteToggle">
+        <label for="muteToggle">Mute voice guidance</label>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="startNav()">Start Navigation</button>
+      <button type="button" id="resetBtn" onclick="resetRoute()">Reset Route</button>
+
+      <div class="legend" aria-label="Map pin categories">
+        <span><i style="background: var(--acad);"></i>Academic</span>
+        <span><i style="background: var(--amen);"></i>Amenities</span>
+        <span><i style="background: var(--other);"></i>Hostels &amp; Entry</span>
+      </div>
+    </div>
+
+    <!-- Guide Tab -->
+    <div id="tab-guide" class="tab-content">
+      <div id="indoorCard" class="indoor-card" style="display:none;"></div>
+      <div id="routeSummary"></div>
+      <div id="landmarkList">
+        <div class="empty-state">
+          Pick a start &amp; destination (or tap any pin on the MVGR map) to see walking directions and landmarks.
+        </div>
+      </div>
+      <div id="directionsList"></div>
+    </div>
+  </aside>
+
+  <div id="sidePreview" onclick="openFullImage()" role="button" tabindex="0" aria-label="Open destination preview">
+    <div id="previewContent"></div>
+  </div>
+
+  <div id="imageModal" onclick="if(event.target===this) closeFullImage()">
+    <div id="imageContainer">
+      <button id="closeBtn" onclick="closeFullImage()" aria-label="Close preview">&times;</button>
+      <div id="modalContent"></div>
+    </div>
+    <div id="destTitle"></div>
+  </div>
+
+  <div id="map"></div>
+  <div id="instruction">Tap any pin or choose a destination inside MVGR campus.</div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+  <script>
+    // Verified OpenStreetMap campus boundary (way/386588343: Maharaj Vijayaram Gajapathi Raj College of Engineering),
+    // extended only to include the verified OSM Girls Hostel annex (way/727209872-727209874, way/727209877)
+    // and Main Gate entrance clearance (~12 m east). 0 self-intersections; all 18 NODES lie strictly inside.
+    const MVGR_BOUNDARY = [
+      [18.0606223, 83.4080672], [18.0603155, 83.4079802], [18.0602692, 83.4079089],
+      [18.06026, 83.40808], [18.0601, 83.40808], [18.0601063, 83.4078686],
+      [18.0600427, 83.4078957], [18.0599846, 83.4078776], [18.05917, 83.4076242],
+      [18.0589478, 83.4075551], [18.0592455, 83.4063573], [18.0594791, 83.4054175],
+      [18.0590233, 83.4052852], [18.0591506, 83.4048476], [18.0579254, 83.4044441],
+      [18.0575237, 83.4042961], [18.0576188, 83.4037182], [18.0576736, 83.4037275],
+      [18.0578366, 83.403062], [18.0617741, 83.4038041], [18.0618149, 83.4035305],
+      [18.0629394, 83.4036968], [18.0626717, 83.4042064], [18.0626059, 83.404348],
+      [18.0624949, 83.4047496], [18.062747, 83.4048851], [18.0622681, 83.4056296],
+      [18.0628153, 83.4056], [18.0631629, 83.4056], [18.0635595, 83.40568],
+      [18.06392, 83.40575], [18.06392, 83.40642], [18.0631343, 83.40638],
+      [18.0626767, 83.40622], [18.0620683, 83.4059256]
+    ];
+
+    const WORLD_RING = [
+      [85, -180], [85, 180], [-85, 180], [-85, -180]
+    ];
+
+    const CAT_META = {
+      acad: { label: "Academic Block", color: "#38bdf8" },
+      amen: { label: "Amenity", color: "#fbbf24" },
+      other: { label: "Hostel / Entry", color: "#34d399" }
+    };
+
+    const NODES = {
+      admin: { coords: [18.06013, 83.40572], img: "admin.jpg", name: "Administrative Block", cat: "acad" },
+      cse: { coords: [18.0596991, 83.4052051], video: "cse_dept.mp4", name: "CSE Block", cat: "acad" },
+      it_block: { coords: [18.0607726, 83.405570], video: "it_dept.mp4", name: "IT Department", cat: "acad" },
+      ece: { coords: [18.05994, 83.40450], img: "ece.jpg", name: "ECE Block", cat: "acad" },
+      eee: { coords: [18.0612327, 83.4057229], img: "eee.jpg", name: "EEE Block", cat: "acad" },
+      civil: { coords: [18.06152, 83.40565], img: "civil.jpg", name: "Civil Block", cat: "acad" },
+      chem: { coords: [18.06158, 83.40539], img: "chemical.jpg", name: "Chemical Block", cat: "acad" },
+      mech_mba: { coords: [18.06006, 83.40426], img: "mech.jpg", name: "Mechanical & MBA", cat: "acad" },
+      data_engg: { coords: [18.06220180, 83.404034972], video: "data_engineering.mp4", name: "Data Engineering Block", cat: "acad" },
+      library: { coords: [18.0610352, 83.4061253], img: "library.jpg", name: "Central Library", cat: "amen" },
+      canteen: { coords: [18.06137, 83.40479], img: "canteen.jpg", name: "Main Cafeteria", cat: "amen" },
+      bakers_corner: { coords: [18.06085028, 83.40628266], img: "bakers.jpg", name: "Bakers Corner", cat: "amen" },
+      Canara_bank: { coords: [18.05905673, 83.40751290], img: "post.jpg", name: "Canara Bank", cat: "amen" },
+      ATM: { coords: [18.06004276, 83.40784192], img: "bank.jpg", name: "ATM", cat: "amen" },
+      boys_hostel: { coords: [18.05954465, 83.40457677], img: "boys_h.jpg", name: "Boys Hostel", cat: "other" },
+      girls_hostel: { coords: [18.062550, 83.4059500], img: "girls_h.jpg", name: "Girls Hostel", cat: "other" },
+      ground: { coords: [18.06048, 83.406921], img: "ground.jpg", name: "Cricket Ground", cat: "other" },
+      gate: { coords: [18.0601464, 83.4079992], img: "gate.jpg", name: "Main Gate", cat: "other" }
+    };
+
+    // Verified room order (left to right) inside campus blocks.
+    const INDOOR_BLOCKS = {
+      data_engg: {
+        short: "DE",
+        floors: [
+          {
+            id: "G",
+            label: "Ground Floor",
+            rooms: [
+              { id: "newton", name: "Newton Lab", aliases: ["newton", "newton lab", "de newton"] },
+              { id: "de1", name: "DE-1", aliases: ["de1", "de 1", "de-1"] },
+              { id: "de2", name: "DE-2", aliases: ["de2", "de 2", "de-2"] },
+              { id: "de3", name: "DE-3", aliases: ["de3", "de 3", "de-3"] },
+              { id: "de4", name: "DE-4", aliases: ["de4", "de 4", "de-4"] },
+              { id: "gauss", name: "Gauss Lab", aliases: ["gauss", "guass", "gauss lab", "guass lab", "de gauss"] }
+            ]
+          },
+          {
+            id: "1",
+            label: "First Floor",
+            rooms: [
+              { id: "riemann", name: "Riemann Lab", aliases: ["riemann", "rieman", "riemann lab", "rieman lab", "de riemann"] },
+              { id: "de5", name: "DE-5", aliases: ["de5", "de 5", "de-5"] },
+              { id: "de6", name: "DE-6", aliases: ["de6", "de 6", "de-6"] },
+              { id: "de7", name: "DE-7", aliases: ["de7", "de 7", "de-7"] },
+              { id: "de8", name: "DE-8", aliases: ["de8", "de 8", "de-8"] },
+              { id: "raman", name: "Raman Lab", aliases: ["raman", "raman lab", "de raman"] }
+            ]
+          },
+          {
+            id: "2",
+            label: "Second Floor",
+            rooms: [
+              { id: "de_sh2", name: "Seminar Hall 2", aliases: ["seminar hall 2", "seminar 2", "sh2", "de seminar 2"] },
+              { id: "de9", name: "DE-9", aliases: ["de9", "de 9", "de-9"] },
+              { id: "de10", name: "DE-10", aliases: ["de10", "de 10", "de-10"] },
+              { id: "de11", name: "DE-11", aliases: ["de11", "de 11", "de-11"] },
+              { id: "de12", name: "DE-12", aliases: ["de12", "de 12", "de-12"] },
+              { id: "de13", name: "DE-13", aliases: ["de13", "de 13", "de-13"] },
+              { id: "de14", name: "DE-14", aliases: ["de14", "de 14", "de-14"] },
+              { id: "de_sh1", name: "Seminar Hall 1", aliases: ["seminar hall 1", "seminar 1", "sh1", "de seminar 1"] }
+            ]
+          }
+        ]
+      },
+      cse: {
+        short: "CSE",
+        note: "Rooms listed left to right; CSE floor mapping is tentative pending confirmation.",
+        floors: [
+          {
+            id: "L",
+            label: "Ground (listed)",
+            rooms: [
+              { id: "codd", name: "Codd Lab", aliases: ["codd", "codd lab", "cse codd"] },
+              { id: "babbage", name: "Babbage Lab", aliases: ["babbage", "babbage lab", "cse babbage"] }
+            ]
+          },
+          {
+            id: "G",
+            label: "Ground Floor",
+            rooms: [
+              { id: "panini", name: "Panini Lab", aliases: ["panini", "panini lab", "cse panini"] },
+              { id: "turing", name: "Turing Lab", aliases: ["turing", "turing lab", "cse turing"] }
+            ]
+          },
+          {
+            id: "1",
+            label: "First Floor",
+            rooms: [
+              { id: "lee", name: "Lee Lab (Right side)", aliases: ["lee", "lee lab", "cse lee", "lee right"] }
+            ]
+          }
+        ]
+      }
+    };
+
+    const ALL_ROOMS = [];
+    for (const blockKey in INDOOR_BLOCKS) {
+      const blk = INDOOR_BLOCKS[blockKey];
+      blk.floors.forEach((floor, fIdx) => {
+        floor.rooms.forEach((room, rIdx) => {
+          ALL_ROOMS.push({
+            ...room,
+            blockKey,
+            blockShort: blk.short,
+            blockName: NODES[blockKey].name,
+            floorId: floor.id,
+            floorLabel: floor.label,
+            floorIdx: fIdx,
+            posIdx: rIdx,
+            posTotal: floor.rooms.length
+          });
+        });
+      });
+    }
+
+    function normalizeKey(str) {
+      return (str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    const campusPoly = L.polygon(MVGR_BOUNDARY);
+    const campusBounds = campusPoly.getBounds();
+    // Focused bounds around MVGR so darkened surrounding roads provide context while campus stays centered
+    const maxPanBounds = L.latLngBounds(
+      [campusBounds.getSouth() - 0.0045, campusBounds.getWest() - 0.0068],
+      [campusBounds.getNorth() + 0.0045, campusBounds.getEast() + 0.0055]
+    );
+
+    const map = L.map("map", {
+      zoomControl: false,
+      minZoom: 15,
+      maxZoom: 20,
+      maxBounds: maxPanBounds,
+      maxBoundsViscosity: 0.9
+    });
+
+    // Dedicated panes so the dark tint dims everything outside MVGR while campus, routes, and pins stay bright
+    map.createPane("maskPane");
+    map.getPane("maskPane").style.zIndex = "350";
+    map.createPane("boundaryPane");
+    map.getPane("boundaryPane").style.zIndex = "360";
+
+    const satelliteLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxNativeZoom: 18,
+        maxZoom: 20,
+        minZoom: 15,
+        attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics"
+      }
+    );
+
+    const streetLayer = L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxNativeZoom: 19,
+        maxZoom: 20,
+        minZoom: 15,
+        attribution: "&copy; OpenStreetMap contributors"
+      }
+    );
+
+    // Default to Satellite view
+    satelliteLayer.addTo(map);
+
+    // Darken the surrounding world while leaving MVGR College in normal full-color brightness
+    L.polygon([WORLD_RING, MVGR_BOUNDARY], {
+      pane: "maskPane",
+      stroke: false,
+      fillColor: "#04060b",
+      fillOpacity: 0.72,
+      fillRule: "evenodd",
+      interactive: false
+    }).addTo(map);
+
+    // Soft outer highlight halo + crisp campus perimeter border
+    L.polygon(MVGR_BOUNDARY, {
+      pane: "boundaryPane",
+      color: "#ffffff",
+      weight: 8,
+      opacity: 0.16,
+      fill: false,
+      interactive: false
+    }).addTo(map);
+
+    L.polygon(MVGR_BOUNDARY, {
+      pane: "boundaryPane",
+      color: "#ffffff",
+      weight: 2.2,
+      opacity: 0.92,
+      fill: false,
+      interactive: false
+    }).addTo(map);
+
+    // Satellite / Street toggle control
+    const LayerToggleControl = L.Control.extend({
+      options: { position: "topright" },
+      onAdd: function () {
+        const wrap = L.DomUtil.create("div", "layer-toggle");
+        const satBtn = L.DomUtil.create("button", "active", wrap);
+        satBtn.type = "button";
+        satBtn.textContent = "Satellite";
+        satBtn.setAttribute("aria-pressed", "true");
+
+        const mapBtn = L.DomUtil.create("button", "", wrap);
+        mapBtn.type = "button";
+        mapBtn.textContent = "Map";
+        mapBtn.setAttribute("aria-pressed", "false");
+
+        L.DomEvent.disableClickPropagation(wrap);
+
+        const setMode = (mode) => {
+          const isSat = mode === "sat";
+          if (isSat) {
+            if (map.hasLayer(streetLayer)) map.removeLayer(streetLayer);
+            if (!map.hasLayer(satelliteLayer)) satelliteLayer.addTo(map);
+          } else {
+            if (map.hasLayer(satelliteLayer)) map.removeLayer(satelliteLayer);
+            if (!map.hasLayer(streetLayer)) streetLayer.addTo(map);
+          }
+          satBtn.classList.toggle("active", isSat);
+          mapBtn.classList.toggle("active", !isSat);
+          satBtn.setAttribute("aria-pressed", String(isSat));
+          mapBtn.setAttribute("aria-pressed", String(!isSat));
+        };
+
+        L.DomEvent.on(satBtn, "click", () => setMode("sat"));
+        L.DomEvent.on(mapBtn, "click", () => setMode("map"));
+
+        const btn3d = L.DomUtil.create("button", "", wrap);
+        btn3d.type = "button";
+        btn3d.textContent = "3D";
+        btn3d.title = "Open 3D Campus View";
+        L.DomEvent.on(btn3d, "click", () => { window.location.href = "navigator3d.html"; });
+
+        return wrap;
+      }
+    });
+    new LayerToggleControl().addTo(map);
+
+    L.control.zoom({ position: "topright" }).addTo(map);
+
+    // "Center MVGR" control button beneath zoom buttons
+    const CenterControl = L.Control.extend({
+      options: { position: "topright" },
+      onAdd: function () {
+        const container = L.DomUtil.create("div", "leaflet-bar");
+        const btn = L.DomUtil.create("a", "", container);
+        btn.href = "#";
+        btn.title = "Fit MVGR Campus";
+        btn.setAttribute("aria-label", "Fit MVGR Campus");
+        btn.textContent = "⌂";
+        btn.style.fontSize = "17px";
+        L.DomEvent.disableClickPropagation(container);
+        L.DomEvent.on(btn, "click", (e) => {
+          L.DomEvent.preventDefault(e);
+          fitCampus();
+        });
+        return container;
+      }
+    });
+    new CenterControl().addTo(map);
+
+    function fitCampus() {
+      const isMobile = window.innerWidth <= 768;
+      map.fitBounds(campusBounds, {
+        paddingTopLeft: isMobile ? [20, 24] : [396, 28],
+        paddingBottomRight: isMobile ? [20, 290] : [28, 72],
+        maxZoom: 18
+      });
+    }
+
+    fitCampus();
+
+    let control = null;
+    let watchId = null;
+    let lastGpsCoords = null;
+    let landmarkMarkers = [];
+    let nodeMarkers = {};
+    let currentPreviewKey = null;
+    let selectedRoom = null;
+    const synth = window.speechSynthesis;
+
+    function populateSelectors() {
+      const sA = document.getElementById("start-academics"), dA = document.getElementById("dest-academics");
+      const sM = document.getElementById("start-amenities"), dM = document.getElementById("dest-amenities");
+      const sO = document.getElementById("start-others"), dO = document.getElementById("dest-others");
+      for (const k in NODES) {
+        const o = document.createElement("option");
+        o.value = k;
+        o.textContent = NODES[k].name;
+        const c = o.cloneNode(true);
+        if (NODES[k].cat === "acad") { sA.appendChild(o); dA.appendChild(c); }
+        else if (NODES[k].cat === "amen") { sM.appendChild(o); dM.appendChild(c); }
+        else { sO.appendChild(o); dO.appendChild(c); }
+      }
+      // Default starting point to Main Gate for arriving visitors
+      document.getElementById("startPoint").value = "gate";
+      syncQuickStartButtons();
+    }
+
+    function buildPopupNode(key) {
+      const d = NODES[key];
+      const wrap = document.createElement("div");
+      wrap.className = "popup-card";
+
+      const title = document.createElement("div");
+      title.className = "popup-title";
+      title.textContent = d.name;
+
+      const cat = document.createElement("div");
+      cat.className = "popup-cat";
+      cat.textContent = CAT_META[d.cat].label;
+
+      const actions = document.createElement("div");
+      actions.className = "popup-actions";
+
+      const startBtn = document.createElement("button");
+      startBtn.type = "button";
+      startBtn.textContent = "Start here";
+      startBtn.onclick = () => {
+        document.getElementById("startPoint").value = key;
+        syncQuickStartButtons();
+        setInstruction(`Start set to ${d.name}.`);
+        map.closePopup();
+        updatePinStyles();
+      };
+
+      const destBtn = document.createElement("button");
+      destBtn.type = "button";
+      destBtn.className = "primary";
+      destBtn.textContent = "Go here";
+      destBtn.onclick = () => {
+        document.getElementById("destination").value = key;
+        map.closePopup();
+        startNav();
+      };
+
+      actions.appendChild(startBtn);
+      actions.appendChild(destBtn);
+
+      const previewBtn = document.createElement("button");
+      previewBtn.type = "button";
+      previewBtn.className = "popup-preview-btn";
+      previewBtn.textContent = d.video ? "Preview video" : "Preview photo";
+      previewBtn.onclick = () => {
+        updatePreview(key);
+        openFullImage();
+      };
+
+      wrap.appendChild(title);
+      wrap.appendChild(cat);
+      wrap.appendChild(actions);
+      wrap.appendChild(previewBtn);
+
+      if (INDOOR_BLOCKS[key]) {
+        const roomsBtn = document.createElement("button");
+        roomsBtn.type = "button";
+        roomsBtn.className = "popup-preview-btn";
+        roomsBtn.textContent = "Browse floors & rooms";
+        roomsBtn.onclick = () => {
+          const firstFloor = INDOOR_BLOCKS[key].floors[0];
+          const firstRoom = ALL_ROOMS.find(r => r.blockKey === key && r.floorId === firstFloor.id);
+          document.getElementById("destination").value = key;
+          updatePreview(key);
+          updatePinStyles();
+          renderIndoorCard(key, firstFloor.id, null);
+          switchTab("guide");
+          map.closePopup();
+          if (firstRoom) setInstruction(`${NODES[key].name}: tap a room inside to locate it.`);
+        };
+        wrap.appendChild(roomsBtn);
+      }
+      return wrap;
+    }
+
+    function renderCampusPins() {
+      for (const k in NODES) {
+        const d = NODES[k];
+        const marker = L.circleMarker(d.coords, {
+          radius: 7,
+          fillColor: CAT_META[d.cat].color,
+          color: "#09090b",
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.95
+        }).addTo(map);
+
+        marker.bindTooltip(d.name, {
+          direction: "top",
+          offset: [0, -8],
+          className: "campus-label"
+        });
+        marker.bindPopup(() => buildPopupNode(k));
+        nodeMarkers[k] = marker;
+      }
+      updatePinStyles();
+    }
+
+    function updatePinStyles() {
+      const startKey = document.getElementById("startPoint").value;
+      const destKey = document.getElementById("destination").value;
+      for (const k in nodeMarkers) {
+        const marker = nodeMarkers[k];
+        const isStart = k === startKey;
+        const isDest = k === destKey;
+        marker.setStyle({
+          radius: isStart || isDest ? 10 : 7,
+          color: isDest ? "#ffffff" : (isStart ? "#f8fafc" : "#09090b"),
+          weight: isStart || isDest ? 3 : 2,
+          fillColor: CAT_META[NODES[k].cat].color,
+          fillOpacity: 1
+        });
+        if (isStart || isDest) marker.bringToFront();
+      }
+    }
+
+    function describePosition(room) {
+      if (room.posTotal === 1) return "";
+      const pos = room.posIdx + 1;
+      if (pos === 1) return "leftmost";
+      if (pos === room.posTotal) return "rightmost";
+      return `${pos} of ${room.posTotal} from left`;
+    }
+
+    function renderIndoorCard(blockKey, activeFloorId, highlightRoomId) {
+      const card = document.getElementById("indoorCard");
+      const blk = INDOOR_BLOCKS[blockKey];
+      if (!blk) {
+        card.style.display = "none";
+        card.textContent = "";
+        return;
+      }
+
+      const activeFloor = blk.floors.find(f => f.id === activeFloorId) || blk.floors[0];
+      const activeRoom = highlightRoomId
+        ? ALL_ROOMS.find(r => r.id === highlightRoomId)
+        : null;
+
+      card.style.display = "block";
+      card.textContent = "";
+
+      const head = document.createElement("div");
+      head.className = "indoor-card-head";
+      const titleBox = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "indoor-title";
+      title.textContent = activeRoom ? activeRoom.name : `${NODES[blockKey].name} Rooms`;
+      const sub = document.createElement("div");
+      sub.className = "indoor-sub";
+      if (activeRoom) {
+        const posText = describePosition(activeRoom);
+        sub.textContent = `${blk.short} Block · ${activeRoom.floorLabel}` + (posText ? ` · ${posText}` : "");
+      } else {
+        sub.textContent = `${blk.short} Block · ${activeFloor.label}`;
+      }
+      titleBox.appendChild(title);
+      titleBox.appendChild(sub);
+      head.appendChild(titleBox);
+      card.appendChild(head);
+
+      const floorTabs = document.createElement("div");
+      floorTabs.className = "floor-tabs";
+      blk.floors.forEach(fl => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "floor-tab" + (fl.id === activeFloor.id ? " active" : "");
+        btn.textContent = fl.label;
+        btn.onclick = () => renderIndoorCard(blockKey, fl.id, highlightRoomId);
+        floorTabs.appendChild(btn);
+      });
+      card.appendChild(floorTabs);
+
+      if (activeFloor.rooms.length > 1) {
+        const axis = document.createElement("div");
+        axis.className = "floor-axis";
+        const lSpan = document.createElement("span");
+        lSpan.textContent = "← Left";
+        const rSpan = document.createElement("span");
+        rSpan.textContent = "Right →";
+        axis.appendChild(lSpan);
+        axis.appendChild(rSpan);
+        card.appendChild(axis);
+      }
+
+      const strip = document.createElement("div");
+      strip.className = "floor-strip";
+      activeFloor.rooms.forEach(rm => {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "room-pill" + (rm.id === highlightRoomId ? " active" : "");
+        pill.textContent = rm.name;
+        pill.onclick = () => selectRoom(ALL_ROOMS.find(x => x.id === rm.id));
+        strip.appendChild(pill);
+      });
+      card.appendChild(strip);
+
+      if (blk.note) {
+        const note = document.createElement("div");
+        note.className = "indoor-note";
+        note.textContent = blk.note;
+        card.appendChild(note);
+      }
+    }
+
+    function selectRoom(room) {
+      if (!room) return;
+      selectedRoom = room;
+      document.getElementById("destination").value = room.blockKey;
+      renderIndoorCard(room.blockKey, room.floorId, room.id);
+      startNav(true);
+    }
+
+    function setupSearch() {
+      const input = document.getElementById("placeSearch");
+      const results = document.getElementById("searchResults");
+      input.addEventListener("input", () => {
+        const raw = input.value.trim().toLowerCase();
+        const qNorm = normalizeKey(raw);
+        results.textContent = "";
+        if (!raw) return;
+
+        const roomMatches = ALL_ROOMS.filter(r =>
+          normalizeKey(r.name).includes(qNorm) ||
+          r.aliases.some(a => normalizeKey(a).includes(qNorm) || (qNorm.length >= 2 && a.toLowerCase().includes(raw)))
+        );
+        const nodeMatches = Object.keys(NODES).filter(k =>
+          NODES[k].name.toLowerCase().includes(raw) ||
+          CAT_META[NODES[k].cat].label.toLowerCase().includes(raw)
+        );
+
+        if (roomMatches.length === 0 && nodeMatches.length === 0) {
+          const none = document.createElement("span");
+          none.style.fontSize = "0.75rem";
+          none.style.color = "#64748b";
+          none.textContent = "No matching block or room.";
+          results.appendChild(none);
+          return;
+        }
+
+        roomMatches.slice(0, 6).forEach(r => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip-btn";
+          chip.textContent = r.name;
+          const sub = document.createElement("span");
+          sub.className = "chip-sub";
+          sub.textContent = `${r.blockShort} · ${r.floorLabel.replace(" Floor", "")}`;
+          chip.appendChild(sub);
+          chip.onclick = () => {
+            input.value = "";
+            results.textContent = "";
+            selectRoom(r);
+          };
+          results.appendChild(chip);
+        });
+
+        nodeMatches.slice(0, 4).forEach(k => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip-btn";
+          chip.textContent = NODES[k].name;
+          chip.onclick = () => {
+            selectedRoom = null;
+            document.getElementById("destination").value = k;
+            input.value = "";
+            results.textContent = "";
+            updatePreview(k);
+            updatePinStyles();
+            if (INDOOR_BLOCKS[k]) {
+              renderIndoorCard(k, INDOOR_BLOCKS[k].floors[0].id, null);
+            } else {
+              renderIndoorCard(null);
+            }
+            map.setView(NODES[k].coords, Math.max(map.getZoom(), 18), { animate: true });
+            nodeMarkers[k].openPopup();
+          };
+          results.appendChild(chip);
+        });
+      });
+    }
+
+    function syncQuickStartButtons() {
+      const val = document.getElementById("startPoint").value;
+      document.getElementById("quickGateBtn").classList.toggle("active", val === "gate");
+      document.getElementById("quickGpsBtn").classList.toggle("active", val === "current");
+    }
+
+    function setStartQuick(val) {
+      document.getElementById("startPoint").value = val;
+      syncQuickStartButtons();
+      updatePinStyles();
+    }
+
+    function setInstruction(text) {
+      document.getElementById("instruction").textContent = text;
+    }
+
+    function togglePanel(show) {
+      const panel = document.getElementById("panel");
+      const changeBtn = document.getElementById("changeRouteBtn");
+      if (show) {
+        panel.classList.remove("hidden-panel");
+        changeBtn.style.display = "none";
+      } else {
+        panel.classList.add("hidden-panel");
+        changeBtn.style.display = "inline-flex";
+      }
+    }
+
+    function speak(text) {
+      setInstruction(text);
+      if (document.getElementById("muteToggle").checked || !synth) return;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.95;
+      synth.speak(u);
+    }
+
+    function makePlaceholder(name, isLarge) {
+      const box = document.createElement("div");
+      box.className = isLarge ? "media-placeholder large" : "media-placeholder";
+      const icon = document.createElement("div");
+      icon.className = "ph-icon";
+      icon.textContent = "🏛️";
+      const label = document.createElement("div");
+      label.style.fontWeight = "600";
+      label.style.color = "#e2e8f0";
+      label.textContent = name;
+      const note = document.createElement("div");
+      note.textContent = isLarge ? "Campus photo not added yet" : "No photo";
+      note.style.marginTop = "2px";
+      box.appendChild(icon);
+      box.appendChild(label);
+      box.appendChild(note);
+      return box;
+    }
+
+    function updatePreview(dk) {
+      const d = NODES[dk];
+      if (!d) return;
+      currentPreviewKey = dk;
+      const previewDiv = document.getElementById("previewContent");
+      const modalDiv = document.getElementById("modalContent");
+      previewDiv.textContent = "";
+      modalDiv.textContent = "";
+      document.getElementById("destTitle").textContent = d.name;
+      document.getElementById("sidePreview").style.display = "block";
+
+      if (d.video) {
+        const pv = document.createElement("video");
+        pv.muted = true;
+        pv.autoplay = true;
+        pv.loop = true;
+        pv.playsInline = true;
+        pv.src = d.video;
+        pv.onerror = () => { previewDiv.textContent = ""; previewDiv.appendChild(makePlaceholder(d.name, false)); };
+        previewDiv.appendChild(pv);
+
+        const mv = document.createElement("video");
+        mv.controls = true;
+        mv.autoplay = true;
+        mv.playsInline = true;
+        mv.src = d.video;
+        mv.onerror = () => { modalDiv.textContent = ""; modalDiv.appendChild(makePlaceholder(d.name, true)); };
+        modalDiv.appendChild(mv);
+      } else {
+        const pi = document.createElement("img");
+        pi.src = d.img;
+        pi.alt = d.name;
+        pi.onerror = () => { previewDiv.textContent = ""; previewDiv.appendChild(makePlaceholder(d.name, false)); };
+        previewDiv.appendChild(pi);
+
+        const mi = document.createElement("img");
+        mi.src = d.img;
+        mi.alt = d.name;
+        mi.onerror = () => { modalDiv.textContent = ""; modalDiv.appendChild(makePlaceholder(d.name, true)); };
+        modalDiv.appendChild(mi);
+      }
+    }
+
+    function openFullImage() {
+      if (!currentPreviewKey) return;
+      document.getElementById("imageModal").style.display = "flex";
+    }
+
+    function closeFullImage() {
+      document.getElementById("imageModal").style.display = "none";
+      const vid = document.querySelector("#modalContent video");
+      if (vid) vid.pause();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      document.querySelectorAll(".tab-content").forEach(c => {
+        c.classList.toggle("active", c.id === `tab-${tab}`);
+      });
+    }
+
+    function clearRouteLayers() {
+      if (control) {
+        map.removeControl(control);
+        control = null;
+      }
+      landmarkMarkers.forEach(m => map.removeLayer(m));
+      landmarkMarkers = [];
+    }
+
+    function stopGps() {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      lastGpsCoords = null;
+    }
+
+    function resetRoute() {
+      stopGps();
+      if (synth) synth.cancel();
+      clearRouteLayers();
+      currentPreviewKey = null;
+      selectedRoom = null;
+      renderIndoorCard(null);
+      document.getElementById("sidePreview").style.display = "none";
+      document.getElementById("routeSummary").style.display = "none";
+      document.getElementById("routeSummary").textContent = "";
+      document.getElementById("landmarkList").innerHTML =
+        '<div class="empty-state">Pick a start &amp; destination (or search rooms like DE-12) to see directions and landmarks.</div>';
+      document.getElementById("directionsList").textContent = "";
+      setInstruction("Tap any pin or search a block / room inside MVGR.");
+      updatePinStyles();
+      switchTab("plan");
+      fitCampus();
+    }
+
+    function startNav(keepRoom) {
+      const s = document.getElementById("startPoint").value;
+      const d = document.getElementById("destination").value;
+      if (!keepRoom) {
+        selectedRoom = null;
+        if (INDOOR_BLOCKS[d]) {
+          renderIndoorCard(d, INDOOR_BLOCKS[d].floors[0].id, null);
+        } else {
+          renderIndoorCard(null);
+        }
+      }
+      if (s === d) {
+        const msg = selectedRoom
+          ? `${selectedRoom.name} is in ${NODES[d].name}, ${selectedRoom.floorLabel}.`
+          : `You are already at ${NODES[d].name}.`;
+        switchTab("guide");
+        speak(msg);
+        return;
+      }
+
+      if (window.innerWidth <= 768) togglePanel(false);
+      stopGps();
+      clearRouteLayers();
+      updatePreview(d);
+      updatePinStyles();
+      switchTab("guide");
+
+      if (s === "current") {
+        if (!navigator.geolocation) {
+          setInstruction("GPS is not supported on this browser. Choose Main Gate instead.");
+          return;
+        }
+        setInstruction("Finding your GPS location inside MVGR...");
+        watchId = navigator.geolocation.watchPosition(
+          (p) => {
+            const lat = p.coords.latitude;
+            const lng = p.coords.longitude;
+            const center = campusBounds.getCenter();
+            const kmFromCampus = getDistance(lat, lng, center.lat, center.lng);
+            if (kmFromCampus > 1.0) {
+              setInstruction("Outside MVGR campus — start at Main Gate to preview internal routes.");
+              stopGps();
+              return;
+            }
+            if (lastGpsCoords && getDistance(lat, lng, lastGpsCoords[0], lastGpsCoords[1]) < 0.012) {
+              return; // Ignore tiny GPS jitter (< 12 m)
+            }
+            lastGpsCoords = [lat, lng];
+            route([lat, lng], NODES[d].coords, true);
+          },
+          () => {
+            setInstruction("Location blocked — enable GPS or select Main Gate as your start.");
+          },
+          { enableHighAccuracy: true, maximumAge: 5000 }
+        );
+      } else {
+        route(NODES[s].coords, NODES[d].coords, false);
+      }
+    }
+
+    function route(start, dest, isGps) {
+      clearRouteLayers();
+
+      control = L.Routing.control({
+        waypoints: [L.latLng(start[0], start[1]), L.latLng(dest[0], dest[1])],
+        router: L.Routing.osrmv1({ serviceUrl: "https://router.project-osrm.org/route/v1", profile: "foot" }),
+        lineOptions: {
+          styles: [{ color: "#38bdf8", opacity: 0.92, weight: 5 }],
+          addWaypoints: false
+        },
+        show: false,
+        addWaypoints: false,
+        fitSelectedRoutes: false,
+        createMarker: () => null
+      }).addTo(map);
+
+      control.on("routingerror", () => {
+        const sumDiv = document.getElementById("routeSummary");
+        sumDiv.style.display = "block";
+        sumDiv.textContent = "Walking route service is temporarily unavailable. Follow the campus pins on the map.";
+        setInstruction("Route service unavailable right now.");
+      });
+
+      control.on("routesfound", (e) => {
+        const r = e.routes && e.routes[0];
+        if (!r) return;
+
+        const dist = Math.round(r.summary.totalDistance);
+        const estMins = Math.max(1, Math.round(dist / 75));
+        const startKey = document.getElementById("startPoint").value;
+        const destKey = document.getElementById("destination").value;
+        const destName = NODES[destKey].name;
+
+        const sumDiv = document.getElementById("routeSummary");
+        sumDiv.style.display = "block";
+        sumDiv.textContent = "";
+        const sumStrong = document.createElement("strong");
+        sumStrong.textContent = `${estMins} min walk · ${dist} m`;
+        const sumSub = document.createElement("div");
+        sumSub.className = "sub";
+        sumSub.textContent = selectedRoom
+          ? `To ${selectedRoom.name} · ${NODES[destKey].name}, ${selectedRoom.floorLabel}`
+          : `To ${destName} (estimated pace)`;
+        sumDiv.appendChild(sumStrong);
+        sumDiv.appendChild(sumSub);
+
+        const listDiv = document.getElementById("landmarkList");
+        listDiv.textContent = "";
+        const landmarksOnPath = [];
+
+        for (let i = 0; i < r.coordinates.length; i += 5) {
+          const coord = r.coordinates[i];
+          for (const key in NODES) {
+            if (key === startKey || key === destKey) continue;
+            const dKm = getDistance(coord.lat, coord.lng, NODES[key].coords[0], NODES[key].coords[1]);
+            if (dKm < 0.04 && !landmarksOnPath.includes(NODES[key].name)) {
+              landmarksOnPath.push(NODES[key].name);
+              const marker = L.circleMarker(NODES[key].coords, {
+                radius: 11,
+                fillColor: "transparent",
+                color: "#ffffff",
+                weight: 2,
+                opacity: 0.9,
+                dashArray: "3 3",
+                interactive: false
+              }).addTo(map);
+              landmarkMarkers.push(marker);
+            }
+          }
+        }
+
+        if (landmarksOnPath.length > 0) {
+          const header = document.createElement("div");
+          header.className = "section-title";
+          header.textContent = "On your way";
+          listDiv.appendChild(header);
+          landmarksOnPath.forEach(name => {
+            const item = document.createElement("div");
+            item.className = "landmark-item";
+            const icon = document.createElement("span");
+            icon.textContent = "•";
+            const text = document.createElement("span");
+            text.textContent = name;
+            item.appendChild(icon);
+            item.appendChild(text);
+            listDiv.appendChild(item);
+          });
+        } else {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.style.padding = "8px 0";
+          empty.textContent = "No major landmarks along this short path.";
+          listDiv.appendChild(empty);
+        }
+
+        const dirList = document.getElementById("directionsList");
+        dirList.textContent = "";
+        const dirHeader = document.createElement("div");
+        dirHeader.className = "section-title";
+        dirHeader.textContent = "Directions";
+        dirList.appendChild(dirHeader);
+
+        const instructions = r.instructions || [];
+        instructions.forEach(step => {
+          let icon = "↑";
+          const type = step.type;
+          const mod = step.modifier || "";
+          if (type === "DestinationReached") icon = "★";
+          else if (type === "Turn" || type === "NewName") {
+            if (mod.includes("SharpRight")) icon = "↪";
+            else if (mod.includes("SharpLeft")) icon = "↩";
+            else if (mod.includes("SlightRight")) icon = "↗";
+            else if (mod.includes("SlightLeft")) icon = "↖";
+            else if (mod.includes("Right")) icon = "→";
+            else if (mod.includes("Left")) icon = "←";
+          } else if (type === "Roundabout") icon = "↻";
+
+          const item = document.createElement("div");
+          item.className = "direction-item";
+
+          const iconSpan = document.createElement("span");
+          iconSpan.className = "dir-icon";
+          iconSpan.textContent = icon;
+
+          const textSpan = document.createElement("span");
+          textSpan.className = "dir-text";
+          textSpan.textContent = step.text || "";
+
+          const distSpan = document.createElement("span");
+          distSpan.className = "dir-dist";
+          distSpan.textContent = step.distance > 0 ? `${Math.round(step.distance)}m` : "";
+
+          item.appendChild(iconSpan);
+          item.appendChild(textSpan);
+          if (distSpan.textContent) item.appendChild(distSpan);
+          dirList.appendChild(item);
+        });
+
+        // Fit the route cleanly inside the open map area
+        const routeBounds = L.latLngBounds(r.coordinates.map(c => [c.lat, c.lng]));
+        const isMobile = window.innerWidth <= 768;
+        map.fitBounds(routeBounds, {
+          paddingTopLeft: isMobile ? [40, 40] : [400, 50],
+          paddingBottomRight: isMobile ? [40, 120] : [150, 90],
+          maxZoom: 19
+        });
+
+        const landmarkSpeech = landmarksOnPath.length > 0
+          ? ` Pass by ${landmarksOnPath.join(" and ")}.`
+          : "";
+        const firstStep = instructions.length > 0 ? (instructions[0].text || "") : "";
+        const targetLabel = selectedRoom
+          ? `${selectedRoom.name} (${NODES[destKey].name}, ${selectedRoom.floorLabel})`
+          : destName;
+        const speech = isGps
+          ? `${dist} meters to ${targetLabel}.${landmarkSpeech} ${firstStep}`
+          : `${targetLabel} is ${dist} meters away, about ${estMins} min walk.${landmarkSpeech} ${firstStep}`;
+        speak(speech.trim());
+      });
+    }
+
+    function getDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    document.getElementById("startPoint").addEventListener("change", () => {
+      syncQuickStartButtons();
+      updatePinStyles();
+    });
+    document.getElementById("destination").addEventListener("change", updatePinStyles);
+    document.getElementById("sidePreview").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openFullImage();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeFullImage();
+    });
+
+    populateSelectors();
+    renderCampusPins();
+    setupSearch();
+  </script>
+</body>
+
+</html>
