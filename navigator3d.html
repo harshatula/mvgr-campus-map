@@ -197,8 +197,123 @@
       border-bottom: none;
     }
 
-    .icon-stack button:hover {
-      background: rgba(255, 255, 255, 0.12);
+    /* OSM-style map labels (clean halo typography, zero box clutter, collision-decluttered) */
+    .osm-label-wrap {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .osm-label-wrap.no-click {
+      pointer-events: none;
+    }
+
+    .osm-label {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.15;
+      text-align: center;
+      white-space: pre-line;
+      letter-spacing: 0.01em;
+      transform: translateY(-10px);
+      transition: opacity 0.16s ease;
+      user-select: none;
+      /* Crisp dark halo on Satellite imagery */
+      color: #f8fafc;
+      text-shadow:
+        -1.2px -1.2px 0 rgba(9, 9, 11, 0.92),
+         1.2px -1.2px 0 rgba(9, 9, 11, 0.92),
+        -1.2px  1.2px 0 rgba(9, 9, 11, 0.92),
+         1.2px  1.2px 0 rgba(9, 9, 11, 0.92),
+         0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .osm-label.cat-green {
+      font-style: italic;
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    .osm-label.cat-amber {
+      color: #fde68a;
+    }
+
+    .osm-label.cat-blue {
+      color: #7dd3fc;
+    }
+
+    .osm-label.cat-muted {
+      font-size: 10px;
+      color: #e2e8f0;
+    }
+
+    /* Switch automatically to authentic OpenStreetMap colors on light Street Map view */
+    body.imagery-map .osm-label {
+      color: #334155;
+      text-shadow:
+        -1.2px -1.2px 0 rgba(255, 255, 255, 0.96),
+         1.2px -1.2px 0 rgba(255, 255, 255, 0.96),
+        -1.2px  1.2px 0 rgba(255, 255, 255, 0.96),
+         1.2px  1.2px 0 rgba(255, 255, 255, 0.96),
+         0 0 3px rgba(255, 255, 255, 0.9);
+    }
+
+    body.imagery-map .osm-label.cat-green {
+      color: #15803d;
+    }
+
+    body.imagery-map .osm-label.cat-amber {
+      color: #92400e;
+    }
+
+    body.imagery-map .osm-label.cat-blue {
+      color: #0369a1;
+    }
+
+    body.imagery-map .osm-label.cat-muted {
+      color: #475569;
+    }
+
+    @media (max-width: 768px) {
+      .osm-label {
+        font-size: 9.8px;
+      }
+      .osm-label.cat-muted {
+        font-size: 9px;
+      }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .icon-stack button:hover {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .mvgr-marker-wrap:hover .mvgr-pin {
+        transform: scale(1.25);
+      }
+      .mvgr-marker-wrap:hover .mvgr-pin::after {
+        opacity: 1;
+      }
+      .direction-item:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+    }
+
+    /* Tactile 0ms press & haptic feel */
+    button:active,
+    .chip-btn:active,
+    .room-pill:active,
+    .floor-tab:active,
+    .direction-item:active {
+      transform: scale(0.96);
+      transition-duration: 0ms !important;
+    }
+
+    /* Rotating North compass needle */
+    #compassIcon {
+      width: 20px;
+      height: 20px;
+      display: block;
+      transition: transform 0.08s linear;
     }
 
     /* Map Pins: outer wrap is owned solely by MapLibre transform (never transitioned!) */
@@ -215,12 +330,8 @@
       border-radius: 50%;
       border: 2px solid #09090b;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
-      transition: box-shadow 0.15s ease, transform 0.15s ease;
+      transition: box-shadow 0.15s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
       position: relative;
-    }
-
-    .mvgr-marker-wrap:hover .mvgr-pin {
-      transform: scale(1.25);
     }
 
     .mvgr-pin.active-pin {
@@ -228,6 +339,16 @@
       height: 19px;
       border: 3px solid #ffffff;
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45), 0 4px 12px rgba(0, 0, 0, 0.85);
+    }
+
+    @keyframes destPulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.65), 0 4px 12px rgba(0, 0, 0, 0.85); }
+      70% { box-shadow: 0 0 0 11px rgba(56, 189, 248, 0), 0 4px 12px rgba(0, 0, 0, 0.85); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0), 0 4px 12px rgba(0, 0, 0, 0.85); }
+    }
+
+    .mvgr-pin.dest-pulse {
+      animation: destPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
     .mvgr-pin.landmark-ring {
@@ -250,11 +371,95 @@
       white-space: nowrap;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.15s ease;
+      transition: opacity 0.14s ease;
     }
 
-    .mvgr-marker-wrap:hover .mvgr-pin::after {
-      opacity: 1;
+    .direction-item {
+      cursor: pointer;
+      border-radius: 8px;
+      padding-left: 6px;
+      padding-right: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .direction-item.active-step {
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .direction-item.passed-step {
+      opacity: 0.4;
+      text-decoration: line-through;
+    }
+
+    /* Live user position puck (Apple Maps blue dot) */
+    .user-puck-wrap {
+      pointer-events: none;
+    }
+
+    .user-puck {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.35), 0 3px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .walk-btn {
+      width: auto;
+      margin: 0;
+      padding: 7px 12px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .walk-btn.running {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    /* Apple-like frosted vibrancy highlight & drawer curve */
+    #panel,
+    .pill-toggle,
+    .icon-stack,
+    #instruction {
+      box-shadow:
+        0 12px 36px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+    }
+
+    #panel {
+      transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #panel,
+      .mvgr-pin,
+      #compassIcon,
+      #topRightControls,
+      #sidePreview,
+      #instruction {
+        transition-duration: 0.01ms !important;
+      }
+      .mvgr-pin.dest-pulse {
+        animation-play-state: paused !important;
+      }
     }
 
     .maplibregl-popup-content {
@@ -351,7 +556,7 @@
       box-shadow:
         0 16px 48px rgba(0, 0, 0, 0.85),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      transition: transform 0.25s ease, opacity 0.25s ease;
+      transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s ease;
     }
 
     #panel.hidden-panel {
@@ -1294,7 +1499,13 @@
     <div class="icon-stack">
       <button type="button" class="zoom-desktop-only" title="Zoom in" aria-label="Zoom in" onclick="map.zoomIn()">+</button>
       <button type="button" class="zoom-desktop-only" title="Zoom out" aria-label="Zoom out" onclick="map.zoomOut()">&minus;</button>
-      <button type="button" title="Rotate right" aria-label="Rotate camera" onclick="rotateStep()">&#8635;</button>
+      <button type="button" id="compassBtn" title="Reset north" aria-label="Compass — tap to reset north" onclick="resetCompass()">
+        <svg id="compassIcon" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="12,2.5 15.5,12 8.5,12" fill="#ef4444"/>
+          <polygon points="12,21.5 15.5,12 8.5,12" fill="#cbd5e1"/>
+          <circle cx="12" cy="12" r="1.6" fill="#09090b"/>
+        </svg>
+      </button>
       <button type="button" title="Reset MVGR view" aria-label="Fit MVGR Campus" onclick="fitCampus()">&#8962;</button>
     </div>
   </div>
@@ -1353,7 +1564,7 @@
         <span><i style="background: var(--other);"></i>Hostels &amp; Entry</span>
       </div>
       <div class="hint-line">
-        Right-drag (or Ctrl+drag) to tilt &amp; rotate. Colors matched to MVGR photos; footprints &amp; tagged heights from OpenStreetMap (untagged est.).
+        Right-drag (or Ctrl+drag) to tilt &amp; rotate. 3D facades, domes &amp; signboards modeled from MVGR videos &amp; photos on OpenStreetMap footprints.
       </div>
     </div>
 
@@ -1386,6 +1597,8 @@
   <div id="instruction">Drag to pan, right-drag to rotate, or tap any MVGR pin.</div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
+  <script src="mvgr_3d_layer.js"></script>
 
   <script>
     // Verified OpenStreetMap boundary (way/386588343 + Girls Hostel annex + Main Gate clearance) in [lng, lat] for GeoJSON
@@ -1597,9 +1810,14 @@
           },
           buildings3d: {
             type: "geojson",
-            data: "mvgr_3d_buildings.geojson"
+            data: "mvgr_3d_buildings.geojson",
+            promoteId: "id"
           },
           routeLine: {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] }
+          },
+          passedRouteLine: {
             type: "geojson",
             data: { type: "FeatureCollection", features: [] }
           }
@@ -1626,18 +1844,49 @@
             paint: { "line-color": "#ffffff", "line-width": 2.2, "line-opacity": 0.92 }
           },
           {
+            id: "buildings-ground-shadow",
+            type: "fill",
+            source: "buildings3d",
+            filter: ["!=", ["get", "kind"], "part"],
+            paint: {
+              "fill-color": "#05070b",
+              "fill-opacity": 0.34,
+              "fill-translate": [3, 4],
+              "fill-translate-anchor": "map"
+            }
+          },
+          {
+            id: "route-passed",
+            type: "line",
+            source: "passedRouteLine",
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: {
+              "line-color": "#94a3b8",
+              "line-width": 3.5,
+              "line-opacity": 0.3,
+              "line-dasharray": [1.2, 1.8]
+            }
+          },
+          {
             id: "route-glow",
             type: "line",
             source: "routeLine",
             layout: { "line-join": "round", "line-cap": "round" },
-            paint: { "line-color": "#38bdf8", "line-width": 10, "line-opacity": 0.35 }
+            paint: { "line-color": "#38bdf8", "line-width": 12, "line-opacity": 0.28, "line-blur": 2 }
+          },
+          {
+            id: "route-casing",
+            type: "line",
+            source: "routeLine",
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": "#0b1929", "line-width": 7.5, "line-opacity": 0.78 }
           },
           {
             id: "route-main",
             type: "line",
             source: "routeLine",
             layout: { "line-join": "round", "line-cap": "round" },
-            paint: { "line-color": "#38bdf8", "line-width": 5, "line-opacity": 0.98 }
+            paint: { "line-color": "#38bdf8", "line-width": 4.8, "line-opacity": 1 }
           },
           {
             id: "buildings-3d-main",
@@ -1645,11 +1894,27 @@
             source: "buildings3d",
             filter: ["!=", ["get", "kind"], "part"],
             paint: {
-              "fill-extrusion-color": ["get", "color"],
+              "fill-extrusion-color": [
+                "case",
+                ["boolean", ["feature-state", "selected"], false], "#fff3d6",
+                ["get", "color"]
+              ],
               "fill-extrusion-height": ["get", "height"],
               "fill-extrusion-base": ["get", "min_height"],
-              "fill-extrusion-opacity": 0.96,
+              "fill-extrusion-opacity": 0.97,
               "fill-extrusion-vertical-gradient": true
+            }
+          },
+          {
+            id: "buildings-3d-cornice",
+            type: "fill-extrusion",
+            source: "buildings3d",
+            filter: ["all", ["!=", ["get", "kind"], "part"], ["!=", ["get", "cornice"], ""]],
+            paint: {
+              "fill-extrusion-color": ["get", "cornice"],
+              "fill-extrusion-height": ["+", ["get", "height"], 0.3],
+              "fill-extrusion-base": ["get", "height"],
+              "fill-extrusion-opacity": 0.98
             }
           },
           {
@@ -1659,8 +1924,8 @@
             filter: ["all", ["!=", ["get", "kind"], "part"], ["!=", ["get", "trim"], ""]],
             paint: {
               "fill-extrusion-color": ["get", "trim"],
-              "fill-extrusion-height": ["+", ["get", "height"], 0.65],
-              "fill-extrusion-base": ["get", "height"],
+              "fill-extrusion-height": ["+", ["get", "height"], ["case", ["!=", ["get", "cornice"], ""], 0.9, 0.55]],
+              "fill-extrusion-base": ["+", ["get", "height"], ["case", ["!=", ["get", "cornice"], ""], 0.3, 0]],
               "fill-extrusion-opacity": 0.98
             }
           },
@@ -1708,41 +1973,92 @@
       });
     }
 
+    let selectedBldId = null;
+
+    function haptic() {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(6); } catch (_) {}
+      }
+    }
+
+    let usingReal3D = false;
+
     function setViewMode(mode) {
+      haptic();
       viewMode = mode;
       const is3d = mode === "3d";
       document.getElementById("btn3d").classList.toggle("active", is3d);
       document.getElementById("btn2d").classList.toggle("active", !is3d);
       const vis = is3d ? "visible" : "none";
-      if (map.getLayer("buildings-3d-main")) map.setLayoutProperty("buildings-3d-main", "visibility", vis);
-      if (map.getLayer("buildings-3d-trim")) map.setLayoutProperty("buildings-3d-trim", "visibility", vis);
-      if (map.getLayer("buildings-3d-parts")) map.setLayoutProperty("buildings-3d-parts", "visibility", vis);
+      if (map.getLayer("buildings-ground-shadow")) map.setLayoutProperty("buildings-ground-shadow", "visibility", vis);
+      if (usingReal3D) {
+        if (map.getLayer("mvgr-real-3d")) map.setLayoutProperty("mvgr-real-3d", "visibility", vis);
+        ["buildings-3d-main", "buildings-3d-cornice", "buildings-3d-trim", "buildings-3d-parts"]
+          .forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none"); });
+      } else {
+        ["buildings-3d-main", "buildings-3d-cornice", "buildings-3d-trim", "buildings-3d-parts"]
+          .forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis); });
+      }
       map.easeTo({
-        pitch: is3d ? 56 : 0,
+        pitch: is3d ? (window.innerWidth <= 768 ? 52 : 56) : 0,
         bearing: is3d ? -20 : 0,
         duration: 600
       });
     }
 
     function setImagery(mode) {
+      haptic();
       const isSat = mode === "sat";
       document.getElementById("btnSat").classList.toggle("active", isSat);
       document.getElementById("btnMap").classList.toggle("active", !isSat);
+      document.body.classList.toggle("imagery-map", !isSat);
       if (map.getLayer("satellite-layer")) map.setLayoutProperty("satellite-layer", "visibility", isSat ? "visible" : "none");
       if (map.getLayer("street-layer")) map.setLayoutProperty("street-layer", "visibility", isSat ? "none" : "visible");
     }
 
-    function rotateStep() {
-      map.easeTo({ bearing: map.getBearing() + 45, duration: 450 });
+    function resetCompass() {
+      haptic();
+      const b = map.getBearing();
+      const target = Math.abs(b) < 2 ? -20 : 0;
+      map.easeTo({ bearing: target, duration: 480 });
     }
 
-    map.on("load", () => {
-      fitCampus();
+    function syncCompass() {
+      const icon = document.getElementById("compassIcon");
+      if (icon) icon.style.transform = `rotate(${-map.getBearing()}deg)`;
+    }
 
-      // Clicking a 3D building shows its real OSM name & height tag info
+    map.on("rotate", syncCompass);
+
+    map.on("load", () => {
+      // Mount realistic procedural Three.js architectural layer (falls back to flat MapLibre extrusions if unavailable)
+      if (window.THREE && typeof window.createMVGRReal3DLayer === "function") {
+        try {
+          map.addLayer(window.createMVGRReal3DLayer("mvgr_3d_buildings.geojson"));
+          usingReal3D = true;
+          ["buildings-3d-main", "buildings-3d-cornice", "buildings-3d-trim", "buildings-3d-parts"]
+            .forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none"); });
+        } catch (err) {
+          usingReal3D = false;
+        }
+      }
+
+      fitCampus();
+      syncCompass();
+
+      // Tap any building footprint to inspect real OSM name & height info
+      const hitLayer = usingReal3D ? "buildings-ground-shadow" : "buildings-3d-main";
       const onBldClick = (e) => {
         const f = e.features && e.features[0];
         if (!f) return;
+        haptic();
+        if (!usingReal3D) {
+          if (selectedBldId !== null) {
+            map.setFeatureState({ source: "buildings3d", id: selectedBldId }, { selected: false });
+          }
+          selectedBldId = f.id;
+          map.setFeatureState({ source: "buildings3d", id: selectedBldId }, { selected: true });
+        }
         const p = f.properties;
         const label = p.name || "MVGR Building";
         const srcText = p.height_source === "osm_height"
@@ -1752,9 +2068,9 @@
             : `~${p.height} m (est.)`;
         setInstruction(`${label} · ${srcText}`);
       };
-      map.on("click", "buildings-3d-main", onBldClick);
-      map.on("mouseenter", "buildings-3d-main", () => map.getCanvas().style.cursor = "pointer");
-      map.on("mouseleave", "buildings-3d-main", () => map.getCanvas().style.cursor = "");
+      map.on("click", hitLayer, onBldClick);
+      map.on("mouseenter", hitLayer, () => map.getCanvas().style.cursor = "pointer");
+      map.on("mouseleave", hitLayer, () => map.getCanvas().style.cursor = "");
     });
 
     function populateSelectors() {
@@ -1857,6 +2173,113 @@
         .addTo(map);
     }
 
+    // Clean multi-line OSM-style campus labels (verified coordinates from NODES + mvgr_osm.json)
+    const CAMPUS_LABELS = [
+      // Priority 1 — major blocks, library, cricket, hostels, main gate
+      { key: "admin", coords: [18.06019, 83.40556], text: "MVGR\nAdmin Office", cls: "", prio: 1 },
+      { key: "library", coords: [18.06133, 83.40618], text: "Central\nLibrary", cls: "cat-amber", prio: 1 },
+      { key: "cse", coords: [18.05979, 83.40490], text: "CSE\nBlock", cls: "", prio: 1 },
+      { key: "it_block", coords: [18.06095, 83.40519], text: "Department\nof IT", cls: "", prio: 1 },
+      { key: "data_engg", coords: [18.06226, 83.40399], text: "Department of\nData Engineering", cls: "", prio: 1 },
+      { key: "mech_mba", coords: [18.06023, 83.40387], text: "Department of\nMechanical Engg.", cls: "", prio: 1 },
+      { key: "ground", coords: [18.06057, 83.40696], text: "Cricket\nGround", cls: "cat-green", prio: 1 },
+      { key: "boys_hostel", coords: [18.05883, 83.40383], text: "MVGR\nBoys Hostel", cls: "cat-blue", prio: 1 },
+      { key: "girls_hostel", coords: [18.06333, 83.40592], text: "MVGR\nGirls Hostel", cls: "cat-blue", prio: 1 },
+      { key: "gate", coords: [18.06015, 83.40800], text: "Main Gate", cls: "", prio: 1 },
+      // Priority 2 — remaining blocks & key amenities
+      { key: "ece", coords: [18.06009, 83.40438], text: "ECE\nBlock", cls: "", prio: 2 },
+      { key: "civil", coords: [18.06165, 83.40548], text: "Civil, Chem\n& EEE", cls: "", prio: 2 },
+      { key: "canteen", coords: [18.06173, 83.40489], text: "Cafeteria", cls: "cat-amber", prio: 2 },
+      { key: "bakers_corner", coords: [18.06088, 83.40626], text: "Bakers\nCorner", cls: "cat-amber", prio: 2 },
+      { key: "Canara_bank", coords: [18.05910, 83.40751], text: "Canara\nBank", cls: "cat-amber", prio: 2 },
+      { key: null, coords: [18.060515, 83.404383], text: "MVGR Open\nAuditorium", cls: "cat-green", prio: 2 },
+      { key: null, coords: [18.061188, 83.406642], text: "Sports\nComplex", cls: "cat-green", prio: 2 },
+      // Priority 3 — extra campus grounds, courts & workshops shown as you zoom in
+      { key: "ATM", coords: [18.06004, 83.40784], text: "ATM", cls: "cat-amber", prio: 3 },
+      { key: null, coords: [18.059678, 83.406126], text: "Basketball\nCourt", cls: "cat-green", prio: 3 },
+      { key: null, coords: [18.059796, 83.404958], text: "Badminton\nCourt", cls: "cat-green", prio: 3 },
+      { key: null, coords: [18.061213, 83.404029], text: "Workshop", cls: "cat-muted", prio: 3 },
+      { key: null, coords: [18.060542, 83.404166], text: "Mechanical\nWorkshop", cls: "cat-muted", prio: 3 },
+      { key: null, coords: [18.061327, 83.406060], text: "Periodicals\nSection", cls: "cat-amber", prio: 3 }
+    ];
+
+    const labelEntries = [];
+    let labelRaf = null;
+
+    function renderCampusLabels() {
+      CAMPUS_LABELS.forEach(item => {
+        const wrap = document.createElement("div");
+        wrap.className = "osm-label-wrap" + (item.key ? "" : " no-click");
+        const div = document.createElement("div");
+        div.className = "osm-label" + (item.cls ? ` ${item.cls}` : "");
+        div.textContent = item.text;
+        wrap.appendChild(div);
+        if (item.key) {
+          wrap.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openPinPopup(item.key);
+          });
+        }
+        const marker = new maplibregl.Marker({ element: wrap, anchor: "center" })
+          .setLngLat([item.coords[1], item.coords[0]])
+          .addTo(map);
+        labelEntries.push({ ...item, marker, div });
+      });
+      scheduleLabelLayout();
+    }
+
+    function layoutCampusLabels() {
+      labelRaf = null;
+      const zoom = map.getZoom();
+      const sorted = [...labelEntries].sort((a, b) => a.prio - b.prio);
+      const placed = [];
+      const pad = 4;
+
+      // Hide secondary labels further out so zoomed-out view stays airy & OSM-clean
+      const maxPrio = zoom < 16.0 ? 1 : (zoom < 17.1 ? 2 : 3);
+      const w = window.innerWidth, h = window.innerHeight;
+      const panelRect = (window.innerWidth > 768 && !document.getElementById("panel").classList.contains("hidden-panel"))
+        ? document.getElementById("panel").getBoundingClientRect()
+        : null;
+
+      sorted.forEach(entry => {
+        if (entry.prio > maxPrio) {
+          entry.div.style.opacity = "0";
+          entry.div.style.pointerEvents = "none";
+          return;
+        }
+        const rect = entry.div.getBoundingClientRect();
+        if (rect.width === 0 || rect.right < 0 || rect.left > w || rect.bottom < 0 || rect.top > h) {
+          entry.div.style.opacity = "0";
+          return;
+        }
+        if (panelRect && rect.left < panelRect.right + 6 && rect.right > panelRect.left && rect.top < panelRect.bottom && rect.bottom > panelRect.top) {
+          entry.div.style.opacity = "0";
+          return;
+        }
+        const box = { l: rect.left - pad, r: rect.right + pad, t: rect.top - pad, b: rect.bottom + pad };
+        const collides = placed.some(p => !(box.r < p.l || box.l > p.r || box.b < p.t || box.t > p.b));
+        if (collides) {
+          entry.div.style.opacity = "0";
+          entry.div.style.pointerEvents = "none";
+        } else {
+          placed.push(box);
+          entry.div.style.opacity = "1";
+          entry.div.style.pointerEvents = entry.key ? "auto" : "none";
+        }
+      });
+    }
+
+    function scheduleLabelLayout() {
+      if (labelRaf !== null) return;
+      labelRaf = requestAnimationFrame(layoutCampusLabels);
+    }
+
+    map.on("move", scheduleLabelLayout);
+    map.on("zoom", scheduleLabelLayout);
+    map.on("moveend", scheduleLabelLayout);
+    window.addEventListener("resize", scheduleLabelLayout);
+
     function renderCampusPins() {
       for (const k in NODES) {
         const d = NODES[k];
@@ -1882,6 +2305,7 @@
         nodeElements[k] = el;
       }
       updatePinStyles();
+      renderCampusLabels();
     }
 
     function updatePinStyles(landmarkKeys) {
@@ -1891,6 +2315,7 @@
       for (const k in nodeElements) {
         const el = nodeElements[k];
         el.classList.toggle("active-pin", k === startKey || k === destKey);
+        el.classList.toggle("dest-pulse", k === destKey);
         el.classList.toggle("landmark-ring", lmSet.has(k));
       }
     }
@@ -2089,22 +2514,72 @@
 
     function setupSheetGestures() {
       const handle = document.getElementById("sheetHandle");
-      let startY = null;
-      handle.addEventListener("click", () => {
-        const panel = document.getElementById("panel");
-        syncSheetState(panel.classList.contains("sheet-full") ? "half" : "full");
+      const panel = document.getElementById("panel");
+      let activeId = null;
+      let startY = 0;
+      let lastSamples = [];
+      let dragged = false;
+
+      // Apple canonical rubber-band damping past sheet limits
+      function rubberband(overshoot, dim, c = 0.55) {
+        return (overshoot * dim * c) / (dim + c * Math.abs(overshoot));
+      }
+
+      handle.addEventListener("pointerdown", (e) => {
+        if (window.innerWidth > 768 || activeId !== null) return;
+        activeId = e.pointerId;
+        handle.setPointerCapture(e.pointerId);
+        startY = e.clientY;
+        dragged = false;
+        lastSamples = [{ y: e.clientY, t: performance.now() }];
+        panel.style.transition = "none";
       });
-      handle.addEventListener("touchstart", (e) => {
-        startY = e.touches[0].clientY;
-      }, { passive: true });
-      handle.addEventListener("touchend", (e) => {
-        if (startY === null) return;
-        const dy = e.changedTouches[0].clientY - startY;
-        const panel = document.getElementById("panel");
-        if (dy < -35) syncSheetState("full");
-        else if (dy > 55) syncSheetState(panel.classList.contains("sheet-full") ? "half" : "closed");
-        startY = null;
-      }, { passive: true });
+
+      handle.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== activeId) return;
+        const rawDy = e.clientY - startY;
+        if (Math.abs(rawDy) > 6) dragged = true;
+        const isFull = panel.classList.contains("sheet-full");
+        // Apply rubber-band resistance when dragging upward past full sheet
+        const dy = (isFull && rawDy < 0)
+          ? rubberband(rawDy, 180)
+          : (rawDy < 0 ? rawDy * 0.65 : rawDy);
+        panel.style.transform = `translateY(${dy}px)`;
+        const now = performance.now();
+        lastSamples.push({ y: e.clientY, t: now });
+        while (lastSamples.length > 5 && now - lastSamples[0].t > 120) lastSamples.shift();
+      });
+
+      function endDrag(e) {
+        if (e.pointerId !== activeId) return;
+        activeId = null;
+        panel.style.transition = "";
+        panel.style.transform = "";
+        const dy = e.clientY - startY;
+        const first = lastSamples[0];
+        const last = lastSamples[lastSamples.length - 1];
+        const dt = Math.max(1, last.t - first.t);
+        const velocity = (last.y - first.y) / dt; // signed px/ms (+ down, - up)
+        const isFull = panel.classList.contains("sheet-full");
+
+        if (!dragged) {
+          haptic();
+          syncSheetState(isFull ? "half" : "full");
+          return;
+        }
+        // Signed velocity decides flick direction first (Apple/Sonner rule)
+        if (Math.abs(velocity) > 0.11) {
+          haptic();
+          if (velocity < 0) syncSheetState("full");
+          else syncSheetState(isFull ? "half" : "closed");
+          return;
+        }
+        if (dy < -55) { haptic(); syncSheetState("full"); }
+        else if (dy > 90) { haptic(); syncSheetState(isFull ? "half" : "closed"); }
+      }
+
+      handle.addEventListener("pointerup", endDrag);
+      handle.addEventListener("pointercancel", endDrag);
     }
 
     function speak(text) {
@@ -2186,9 +2661,60 @@
       }
     }
 
+    let activeRouteCoords = [];
+    let activeRouteSteps = [];
+    let activeStepIndices = [];
+    let activeDestKey = null;
+    let activeTotalMeters = 0;
+    let lastPassedIdx = -1;
+    let userMarker = null;
+    let simRaf = null;
+    let simRunning = false;
+    let arrivedAnnounced = false;
+
     function setRouteGeoJSON(fc) {
       const src = map.getSource("routeLine");
       if (src) src.setData(fc);
+    }
+
+    function setPassedGeoJSON(fc) {
+      const src = map.getSource("passedRouteLine");
+      if (src) src.setData(fc);
+    }
+
+    function ensureUserMarker(lng, lat) {
+      if (!userMarker) {
+        const wrap = document.createElement("div");
+        wrap.className = "user-puck-wrap";
+        const dot = document.createElement("div");
+        dot.className = "user-puck";
+        wrap.appendChild(dot);
+        userMarker = new maplibregl.Marker({ element: wrap, anchor: "center" })
+          .setLngLat([lng, lat])
+          .addTo(map);
+      } else {
+        userMarker.setLngLat([lng, lat]);
+      }
+    }
+
+    function clearUserMarker() {
+      if (userMarker) {
+        userMarker.remove();
+        userMarker = null;
+      }
+    }
+
+    function stopSim() {
+      if (simRaf !== null) {
+        cancelAnimationFrame(simRaf);
+        simRaf = null;
+      }
+      simRunning = false;
+      const btn = document.getElementById("walkPreviewBtn");
+      if (btn) {
+        btn.textContent = "Preview walk";
+        btn.classList.remove("running");
+      }
     }
 
     function stopGps() {
@@ -2199,10 +2725,220 @@
       lastGpsCoords = null;
     }
 
+    // Project (lat, lng) orthogonally onto every polyline segment in local meters
+    function snapToRoute(lat, lng, coords) {
+      if (!coords || coords.length < 2) return null;
+      const cosLat = Math.cos(lat * Math.PI / 180);
+      const mPerDegLat = 111320;
+      const mPerDegLon = 111320 * cosLat;
+      let bestDist = Infinity;
+      let bestSeg = 0;
+      let bestPt = coords[0];
+
+      for (let i = 0; i < coords.length - 1; i++) {
+        const ax = (coords[i][0] - lng) * mPerDegLon;
+        const ay = (coords[i][1] - lat) * mPerDegLat;
+        const bx = (coords[i + 1][0] - lng) * mPerDegLon;
+        const by = (coords[i + 1][1] - lat) * mPerDegLat;
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        let t = len2 > 0 ? -(ax * dx + ay * dy) / len2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        const px = ax + t * dx, py = ay + t * dy;
+        const d = Math.hypot(px, py);
+        if (d < bestDist) {
+          bestDist = d;
+          bestSeg = i;
+          bestPt = [
+            coords[i][0] + t * (coords[i + 1][0] - coords[i][0]),
+            coords[i][1] + t * (coords[i + 1][1] - coords[i][1])
+          ];
+        }
+      }
+      return { segIdx: bestSeg, snapped: bestPt, offRouteMeters: bestDist };
+    }
+
+    function sumPolylineMeters(coords) {
+      let total = 0;
+      for (let i = 0; i < coords.length - 1; i++) {
+        total += getDistance(coords[i][1], coords[i][0], coords[i + 1][1], coords[i + 1][0]) * 1000;
+      }
+      return total;
+    }
+
+    function findNearestVertexIdx(loc, coords) {
+      let best = 0, bestD = Infinity;
+      for (let i = 0; i < coords.length; i++) {
+        const d = getDistance(loc[1], loc[0], coords[i][1], coords[i][0]);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      return best;
+    }
+
+    function updateSummaryText(remMeters, destName) {
+      const strong = document.getElementById("summaryStrong");
+      const sub = document.getElementById("summarySub");
+      if (!strong || !sub) return;
+      if (remMeters <= 15) {
+        strong.textContent = "Arrived!";
+        sub.textContent = selectedRoom
+          ? `${selectedRoom.name} · ${destName}, ${selectedRoom.floorLabel}`
+          : destName;
+      } else {
+        const d = Math.round(remMeters);
+        const mins = Math.max(1, Math.round(d / 75));
+        strong.textContent = `${mins} min walk · ${d} m left`;
+        sub.textContent = selectedRoom
+          ? `To ${selectedRoom.name} · ${destName}, ${selectedRoom.floorLabel}`
+          : `To ${destName} (live remaining)`;
+      }
+    }
+
+    function updateRouteProgress(lat, lng, fromSim) {
+      if (activeRouteCoords.length < 2 || !activeDestKey) return;
+      const destName = NODES[activeDestKey].name;
+      const snap = snapToRoute(lat, lng, activeRouteCoords);
+      if (!snap) return;
+
+      // In real GPS mode, auto-reroute if user moves > 35 m off the path
+      if (!fromSim && snap.offRouteMeters > 35) {
+        setInstruction("Off route — recalculating path...");
+        fetchRoute([lat, lng], NODES[activeDestKey].coords, true);
+        return;
+      }
+
+      const passed = [...activeRouteCoords.slice(0, snap.segIdx + 1), snap.snapped];
+      const remaining = [snap.snapped, ...activeRouteCoords.slice(snap.segIdx + 1)];
+      const remMeters = sumPolylineMeters(remaining);
+
+      ensureUserMarker(snap.snapped[0], snap.snapped[1]);
+
+      if (remMeters <= 15) {
+        setPassedGeoJSON({
+          type: "FeatureCollection",
+          features: [{ type: "Feature", geometry: { type: "LineString", coordinates: activeRouteCoords }, properties: {} }]
+        });
+        setRouteGeoJSON({ type: "FeatureCollection", features: [] });
+        updateSummaryText(0, destName);
+        document.querySelectorAll("#directionsList .direction-item").forEach(el => {
+          el.classList.remove("active-step");
+          el.classList.add("passed-step");
+        });
+        const label = selectedRoom ? `${selectedRoom.name} (${destName}, ${selectedRoom.floorLabel})` : destName;
+        if (!arrivedAnnounced) {
+          arrivedAnnounced = true;
+          haptic();
+          speak(`You have arrived at ${label}.`);
+        }
+        stopSim();
+        return;
+      }
+
+      setPassedGeoJSON({
+        type: "FeatureCollection",
+        features: passed.length >= 2
+          ? [{ type: "Feature", geometry: { type: "LineString", coordinates: passed }, properties: {} }]
+          : []
+      });
+      setRouteGeoJSON({
+        type: "FeatureCollection",
+        features: [{ type: "Feature", geometry: { type: "LineString", coordinates: remaining }, properties: {} }]
+      });
+      updateSummaryText(remMeters, destName);
+
+      // Update passed / upcoming maneuver rows cleanly
+      const rows = document.querySelectorAll("#directionsList .direction-item");
+      let nextStepIdx = activeRouteSteps.length - 1;
+      for (let i = 0; i < activeStepIndices.length; i++) {
+        if (activeStepIndices[i] > snap.segIdx) {
+          nextStepIdx = i;
+          break;
+        }
+      }
+      rows.forEach((el, idx) => {
+        el.classList.toggle("passed-step", idx < nextStepIdx - 1);
+        el.classList.toggle("active-step", idx === nextStepIdx);
+      });
+
+      const d = Math.round(remMeters);
+      const mins = Math.max(1, Math.round(d / 75));
+      const nextText = activeRouteSteps[nextStepIdx] ? formatManeuverText(activeRouteSteps[nextStepIdx]) : "";
+      const shortDest = selectedRoom ? selectedRoom.name : destName;
+      setInstruction(`${shortDest} · ${mins} min (${d} m)` + (nextText ? ` · ${nextText}` : ""));
+
+      if (snap.segIdx !== lastPassedIdx) lastPassedIdx = snap.segIdx;
+    }
+
+    function toggleWalkSimulation() {
+      if (simRunning) {
+        stopSim();
+        // Restore full route cleanly after stopping preview
+        if (activeRouteCoords.length >= 2) {
+          setPassedGeoJSON({ type: "FeatureCollection", features: [] });
+          setRouteGeoJSON({
+            type: "FeatureCollection",
+            features: [{ type: "Feature", geometry: { type: "LineString", coordinates: activeRouteCoords }, properties: {} }]
+          });
+          clearUserMarker();
+          arrivedAnnounced = false;
+          document.querySelectorAll("#directionsList .direction-item").forEach(el => {
+            el.classList.remove("passed-step", "active-step");
+          });
+          updateSummaryText(activeTotalMeters, NODES[activeDestKey].name);
+        }
+        return;
+      }
+      if (activeRouteCoords.length < 2) return;
+      haptic();
+      simRunning = true;
+      arrivedAnnounced = false;
+      const btn = document.getElementById("walkPreviewBtn");
+      if (btn) {
+        btn.textContent = "Stop walk";
+        btn.classList.add("running");
+      }
+
+      // Build cumulative distance array for smooth constant-speed movement
+      const cumDist = [0];
+      for (let i = 0; i < activeRouteCoords.length - 1; i++) {
+        cumDist.push(cumDist[i] + getDistance(
+          activeRouteCoords[i][1], activeRouteCoords[i][0],
+          activeRouteCoords[i + 1][1], activeRouteCoords[i + 1][0]
+        ) * 1000);
+      }
+      const total = cumDist[cumDist.length - 1];
+      const durationMs = Math.max(8000, Math.min(18000, total * 22));
+      const startTime = performance.now();
+
+      function tick(now) {
+        if (!simRunning) return;
+        const frac = Math.min(1, (now - startTime) / durationMs);
+        const targetM = frac * total;
+        let idx = 0;
+        while (idx < cumDist.length - 2 && cumDist[idx + 1] < targetM) idx++;
+        const segLen = Math.max(0.001, cumDist[idx + 1] - cumDist[idx]);
+        const t = (targetM - cumDist[idx]) / segLen;
+        const lng = activeRouteCoords[idx][0] + t * (activeRouteCoords[idx + 1][0] - activeRouteCoords[idx][0]);
+        const lat = activeRouteCoords[idx][1] + t * (activeRouteCoords[idx + 1][1] - activeRouteCoords[idx][1]);
+        updateRouteProgress(lat, lng, true);
+        if (frac < 1 && simRunning) simRaf = requestAnimationFrame(tick);
+      }
+      simRaf = requestAnimationFrame(tick);
+    }
+
     function resetRoute() {
+      stopSim();
       stopGps();
+      clearUserMarker();
+      activeRouteCoords = [];
+      activeRouteSteps = [];
+      activeStepIndices = [];
+      activeDestKey = null;
+      activeTotalMeters = 0;
+      arrivedAnnounced = false;
       if (synth) synth.cancel();
       setRouteGeoJSON({ type: "FeatureCollection", features: [] });
+      setPassedGeoJSON({ type: "FeatureCollection", features: [] });
       currentPreviewKey = null;
       selectedRoom = null;
       renderIndoorCard(null);
@@ -2219,6 +2955,8 @@
     }
 
     function startNav(keepRoom) {
+      stopSim();
+      clearUserMarker();
       const s = document.getElementById("startPoint").value;
       const d = document.getElementById("destination").value;
       if (!keepRoom) {
@@ -2236,6 +2974,7 @@
 
       if (window.innerWidth <= 768) togglePanel(false);
       stopGps();
+      arrivedAnnounced = false;
       updatePreview(d);
       updatePinStyles([]);
       switchTab("guide");
@@ -2254,12 +2993,17 @@
               stopGps();
               return;
             }
-            if (lastGpsCoords && getDistance(lat, lng, lastGpsCoords[0], lastGpsCoords[1]) < 0.012) return;
+            if (lastGpsCoords && getDistance(lat, lng, lastGpsCoords[0], lastGpsCoords[1]) < 0.004) return;
             lastGpsCoords = [lat, lng];
-            fetchRoute([lat, lng], NODES[d].coords, true);
+            if (activeRouteCoords.length >= 2 && activeDestKey === d) {
+              // Live shrink existing route without hammering OSRM!
+              updateRouteProgress(lat, lng, false);
+            } else {
+              fetchRoute([lat, lng], NODES[d].coords, true);
+            }
           },
           () => setInstruction("Location blocked — enable GPS or select Main Gate."),
-          { enableHighAccuracy: true, maximumAge: 5000 }
+          { enableHighAccuracy: true, maximumAge: 3000 }
         );
       } else {
         fetchRoute(NODES[s].coords, NODES[d].coords, false);
@@ -2304,31 +3048,56 @@
         const r = json.routes && json.routes[0];
         if (!r || !r.geometry) throw new Error("No route found");
 
+        const coords = r.geometry.coordinates; // [lng, lat]
+        const steps = (r.legs && r.legs[0] && r.legs[0].steps) || [];
+        const startKey = document.getElementById("startPoint").value;
+        const destKey = document.getElementById("destination").value;
+        const destName = NODES[destKey].name;
+        const dist = Math.round(r.distance);
+        const estMins = Math.max(1, Math.round(dist / 75));
+
+        activeRouteCoords = coords;
+        activeRouteSteps = steps;
+        activeStepIndices = steps.map(st => st.maneuver && st.maneuver.location ? findNearestVertexIdx(st.maneuver.location, coords) : 0);
+        activeDestKey = destKey;
+        activeTotalMeters = dist;
+        arrivedAnnounced = false;
+
+        setPassedGeoJSON({ type: "FeatureCollection", features: [] });
         setRouteGeoJSON({
           type: "FeatureCollection",
           features: [{ type: "Feature", geometry: r.geometry, properties: {} }]
         });
-
-        const dist = Math.round(r.distance);
-        const estMins = Math.max(1, Math.round(dist / 75));
-        const startKey = document.getElementById("startPoint").value;
-        const destKey = document.getElementById("destination").value;
-        const destName = NODES[destKey].name;
+        ensureUserMarker(coords[0][0], coords[0][1]);
 
         const sumDiv = document.getElementById("routeSummary");
         sumDiv.style.display = "block";
         sumDiv.textContent = "";
+        const row = document.createElement("div");
+        row.className = "summary-row";
+        const left = document.createElement("div");
         const sumStrong = document.createElement("strong");
+        sumStrong.id = "summaryStrong";
         sumStrong.textContent = `${estMins} min walk · ${dist} m`;
         const sumSub = document.createElement("div");
+        sumSub.id = "summarySub";
         sumSub.className = "sub";
         sumSub.textContent = selectedRoom
           ? `To ${selectedRoom.name} · ${destName}, ${selectedRoom.floorLabel}`
           : `To ${destName} (estimated pace)`;
-        sumDiv.appendChild(sumStrong);
-        sumDiv.appendChild(sumSub);
+        left.appendChild(sumStrong);
+        left.appendChild(sumSub);
 
-        const coords = r.geometry.coordinates; // [lng, lat]
+        const walkBtn = document.createElement("button");
+        walkBtn.type = "button";
+        walkBtn.id = "walkPreviewBtn";
+        walkBtn.className = "walk-btn";
+        walkBtn.textContent = "Preview walk";
+        walkBtn.onclick = toggleWalkSimulation;
+
+        row.appendChild(left);
+        row.appendChild(walkBtn);
+        sumDiv.appendChild(row);
         const lmNames = [];
         const lmKeys = [];
         for (let i = 0; i < coords.length; i += 2) {
@@ -2369,7 +3138,6 @@
           listDiv.appendChild(empty);
         }
 
-        const steps = (r.legs && r.legs[0] && r.legs[0].steps) || [];
         const dirList = document.getElementById("directionsList");
         dirList.textContent = "";
         const dirHeader = document.createElement("div");
@@ -2377,9 +3145,11 @@
         dirHeader.textContent = "Directions";
         dirList.appendChild(dirHeader);
 
-        steps.forEach(step => {
+        steps.forEach((step, idx) => {
           const item = document.createElement("div");
           item.className = "direction-item";
+          item.setAttribute("role", "button");
+          item.tabIndex = 0;
           const iconSpan = document.createElement("span");
           iconSpan.className = "dir-icon";
           iconSpan.textContent = maneuverIcon(step.maneuver);
@@ -2394,23 +3164,35 @@
             dSpan.textContent = `${Math.round(step.distance)}m`;
             item.appendChild(dSpan);
           }
+          // Apple Maps step preview: tap any turn to smoothly fly the 3D camera there
+          const focusStep = () => {
+            haptic();
+            dirList.querySelectorAll(".direction-item").forEach(el => el.classList.remove("active-step"));
+            item.classList.add("active-step");
+            const loc = step.maneuver && step.maneuver.location;
+            if (loc && loc.length === 2) {
+              setInstruction(`${formatManeuverText(step)}` + (step.distance > 0 ? ` (${Math.round(step.distance)} m)` : ""));
+              map.flyTo({ center: loc, zoom: 18.7, pitch: viewMode === "3d" ? 58 : 0, duration: 650 });
+            }
+          };
+          item.addEventListener("click", focusStep);
+          item.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); focusStep(); } });
           dirList.appendChild(item);
         });
 
-        // Fit route nicely in 3D view (short delay if mobile sheet just collapsed)
+        // Symmetric horizontal padding on mobile prevents DE-12 shifting off the left edge
         const bounds = new maplibregl.LngLatBounds();
         coords.forEach(c => bounds.extend(c));
         const isMobile = window.innerWidth <= 768;
-        const doFit = () => map.fitBounds(bounds, {
+        map.fitBounds(bounds, {
           padding: isMobile
-            ? { top: 82, bottom: 138, left: 26, right: 86 }
+            ? { top: 108, bottom: 162, left: 42, right: 42 }
             : { top: 80, bottom: 100, left: 400, right: 140 },
-          pitch: viewMode === "3d" ? (isMobile ? 52 : 56) : 0,
-          bearing: viewMode === "3d" ? -20 : 0,
-          maxZoom: isMobile ? 17.4 : 18.6,
+          pitch: viewMode === "3d" ? (isMobile ? 48 : 56) : 0,
+          bearing: isMobile ? 0 : (viewMode === "3d" ? -20 : 0),
+          maxZoom: isMobile ? 16.5 : 18.6,
           duration: 650
         });
-        doFit();
 
         const landmarkSpeech = lmNames.length > 0 ? ` Pass by ${lmNames.join(" and ")}.` : "";
         const firstStep = steps.length > 0 ? formatManeuverText(steps[0]) : "";
